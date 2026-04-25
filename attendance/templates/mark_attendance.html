@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+{% block title %}Mark Attendance — AMS{% endblock %}
+{% block page_title %}Mark Attendance{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Mark Attendance</h1>
+        <p>Select a subject and date, then mark each student's status</p>
+    </div>
+</div>
+
+{% if not subjects %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-book"></i></div>
+        <h3>No subjects found</h3>
+        <p>Please add subjects via the Django admin panel before marking attendance.</p>
+        <br>
+        <a href="/admin/attendance/subject/add/" class="btn-primary-custom">Add Subject in Admin</a>
+    </div>
+</div>
+{% else %}
+
+<!-- FILTER BAR -->
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-body-custom" style="padding:16px 20px;">
+        <form method="GET" style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+            <div>
+                <label class="form-label" style="margin-bottom:5px;">Subject</label>
+                <select name="subject" class="form-control-custom" style="min-width:200px;" onchange="this.form.submit()">
+                    {% for s in subjects %}
+                    <option value="{{ s.id }}" {% if selected_subject == s.id|stringformat:"s" %}selected{% endif %}>
+                        {{ s.name }} ({{ s.code }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="form-label" style="margin-bottom:5px;">Date</label>
+                <input type="date" name="date" value="{{ selected_date }}" class="form-control-custom"
+                    max="{{ today }}" onchange="this.form.submit()">
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if not students %}
+<div class="card">
+    <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-people"></i></div>
+        <h3>No students registered</h3>
+        <p>Add students first before marking attendance.</p>
+        <br>
+        <a href="{% url 'add_student' %}" class="btn-primary-custom">Add Student</a>
+    </div>
+</div>
+{% else %}
+
+<form method="POST">
+    {% csrf_token %}
+    <input type="hidden" name="subject" value="{{ selected_subject }}">
+    <input type="hidden" name="date" value="{{ selected_date }}">
+
+    <div class="card">
+        <div class="card-header-custom">
+            <h2>
+                <i class="bi bi-check2-square" style="color:#4f46e5;"></i>
+                Student List
+                <span style="font-size:13px; color:#6b7280; font-weight:400; margin-left:8px;">
+                    {{ students|length }} student{{ students|length|pluralize }}
+                </span>
+            </h2>
+            <div style="display:flex; gap:8px;">
+                <button type="button" onclick="markAll('Present')"
+                    style="padding:6px 14px; background:#ecfdf5; color:#10b981; border:1.5px solid #6ee7b7; border-radius:7px; font-size:12.5px; font-weight:600; cursor:pointer;">
+                    <i class="bi bi-check-all"></i> All Present
+                </button>
+                <button type="button" onclick="markAll('Absent')"
+                    style="padding:6px 14px; background:#fef2f2; color:#ef4444; border:1.5px solid #fca5a5; border-radius:7px; font-size:12.5px; font-weight:600; cursor:pointer;">
+                    <i class="bi bi-x-lg"></i> All Absent
+                </button>
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table class="ams-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Student ID</th>
+                        <th>Name</th>
+                        <th>Section</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    {% with cur_status=existing_status|default_if_none:"" %}
+                    <tr>
+                        <td style="color:#9ca3af; width:40px;">{{ forloop.counter }}</td>
+                        <td><span class="badge-custom badge-blue">{{ student.student_id }}</span></td>
+                        <td style="font-weight:600;">{{ student.name }}</td>
+                        <td style="color:#6b7280;">{{ student.section }}</td>
+                        <td>
+                            <div class="status-toggle">
+                                {% with existing_status|default_if_none:"" as es %}
+                                {% if es %}
+                                    {% with es|get_item:student.id as st %}
+                                        <input type="radio" name="status_{{ student.id }}" id="p_{{ student.id }}" value="Present"
+                                            {% if st == 'Present' or not st %}checked{% endif %}>
+                                    {% endwith %}
+                                {% else %}
+                                    <input type="radio" name="status_{{ student.id }}" id="p_{{ student.id }}" value="Present" checked>
+                                {% endif %}
+                                {% endwith %}
+                                <label for="p_{{ student.id }}">
+                                    <i class="bi bi-check-circle"></i> Present
+                                </label>
+
+                                <input type="radio" name="status_{{ student.id }}" id="a_{{ student.id }}" value="Absent"
+                                    {% with existing_status|default_if_none:"" as es %}{% if es %}{% with es|get_item:student.id as st %}{% if st == 'Absent' %}checked{% endif %}{% endwith %}{% endif %}{% endwith %}>
+                                <label for="a_{{ student.id }}">
+                                    <i class="bi bi-x-circle"></i> Absent
+                                </label>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endwith %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div style="padding:16px 20px; border-top:1px solid #e5e7eb; display:flex; gap:10px;">
+            <button type="submit" class="btn-primary-custom">
+                <i class="bi bi-floppy"></i> Save Attendance
+            </button>
+            <a href="{% url 'view_attendance' %}" style="padding:9px 16px; border:1.5px solid #e5e7eb; border-radius:8px; font-size:13.5px; color:#6b7280; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+                Cancel
+            </a>
+        </div>
+    </div>
+    <div id="existing-status-data" data-status="{{ existing_status_json }}" style="display:none;"></div>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+    // existing_status passed from Django view as a data attribute to avoid linter conflicts
+    var existingStatus = JSON.parse(
+        document.getElementById('existing-status-data').getAttribute('data-status')
+    );
+
+    document.addEventListener('DOMContentLoaded', function() {
+        for (var studentId in existingStatus) {
+            if (existingStatus.hasOwnProperty(studentId)) {
+                var radio = document.querySelector(
+                    'input[name="status_' + studentId + '"][value="' + existingStatus[studentId] + '"]'
+                );
+                if (radio) radio.checked = true;
+            }
+        }
+    });
+
+    window.markAll = function(status) {
+        document.querySelectorAll('input[type=radio][value="' + status + '"]')
+            .forEach(function(r) { r.checked = true; });
+    };
+})();
+</script>
+{% endblock %}

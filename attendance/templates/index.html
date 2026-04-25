@@ -1,0 +1,138 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — AMS{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Good day, {{ request.user.username|title }}! 👋</h1>
+        <p>Here's what's happening with attendance today — {{ today }}</p>
+    </div>
+    <a href="{% url 'mark_attendance' %}" class="btn-primary-custom">
+        <i class="bi bi-check2-square"></i> Mark Attendance
+    </a>
+</div>
+
+<!-- STAT CARDS -->
+<div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:16px; margin-bottom:28px;">
+    <div class="stat-card">
+        <div class="stat-icon blue"><i class="bi bi-people"></i></div>
+        <div>
+            <div class="stat-value">{{ total_students }}</div>
+            <div class="stat-label">Total Students</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green"><i class="bi bi-person-check"></i></div>
+        <div>
+            <div class="stat-value">{{ present_today }}</div>
+            <div class="stat-label">Present Today</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon red"><i class="bi bi-person-x"></i></div>
+        <div>
+            <div class="stat-value">{{ absent_today }}</div>
+            <div class="stat-label">Absent Today</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon amber"><i class="bi bi-graph-up"></i></div>
+        <div>
+            <div class="stat-value">{{ attendance_pct }}%</div>
+            <div class="stat-label">Today's Rate</div>
+        </div>
+    </div>
+</div>
+
+<div style="display:grid; grid-template-columns:2fr 1fr; gap:20px; align-items:start;">
+
+    <!-- TODAY'S RECORDS -->
+    <div class="card">
+        <div class="card-header-custom">
+            <h2><i class="bi bi-calendar-check" style="color:#4f46e5;"></i> Today's Attendance</h2>
+            <a href="{% url 'view_attendance' %}?date={{ today }}" style="font-size:13px; color:#4f46e5; text-decoration:none;">
+                View all <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+        {% if today_records %}
+        <div class="table-wrapper">
+            <table class="ams-table">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Subject</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rec in today_records %}
+                    <tr>
+                        <td style="font-weight:600;">{{ rec.student.name }}</td>
+                        <td style="color:#6b7280;">{{ rec.subject.name }}</td>
+                        <td>
+                            {% if rec.status == 'Present' %}
+                            <span class="badge-custom badge-present"><i class="bi bi-check-circle me-1"></i>Present</span>
+                            {% else %}
+                            <span class="badge-custom badge-absent"><i class="bi bi-x-circle me-1"></i>Absent</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon"><i class="bi bi-calendar-x"></i></div>
+            <h3>No records yet today</h3>
+            <p>Start by marking attendance for today's classes</p>
+            <br>
+            <a href="{% url 'mark_attendance' %}" class="btn-primary-custom">Mark Now</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- QUICK OVERVIEW -->
+    <div class="card">
+        <div class="card-header-custom">
+            <h2><i class="bi bi-bar-chart" style="color:#4f46e5;"></i> Attendance Overview</h2>
+        </div>
+        <div class="card-body-custom">
+            {% if report_data %}
+                {% for row in report_data|slice:":6" %}
+                <div style="margin-bottom:14px;">
+                    <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:5px;">
+                        <span style="font-weight:600;">{{ row.student.name }}</span>
+                        <span style="
+                            {% if row.percentage >= 75 %}color:#10b981;
+                            {% elif row.percentage >= 50 %}color:#f59e0b;
+                            {% else %}color:#ef4444;{% endif %}
+                            font-weight:700;">
+                            {{ row.percentage }}%
+                        </span>
+                    </div>
+                    <div style="height:5px; background:#e5e7eb; border-radius:3px; overflow:hidden;">
+                        <div style="height:100%; width:{{ row.percentage }}%; border-radius:3px;
+                            {% if row.percentage >= 75 %}background:#10b981;
+                            {% elif row.percentage >= 50 %}background:#f59e0b;
+                            {% else %}background:#ef4444;{% endif %}
+                        "></div>
+                    </div>
+                </div>
+                {% endfor %}
+                {% if report_data|length > 6 %}
+                <a href="{% url 'report' %}" style="font-size:12.5px; color:#4f46e5; text-decoration:none;">
+                    +{{ report_data|length|add:"-6" }} more students →
+                </a>
+                {% endif %}
+            {% else %}
+            <div style="text-align:center; padding:20px 0; color:#9ca3af; font-size:13px;">
+                No attendance data yet
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+</div>
+{% endblock %}

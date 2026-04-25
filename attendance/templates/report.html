@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+{% block title %}Attendance Report — AMS{% endblock %}
+{% block page_title %}Attendance Report{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>Attendance Report</h1>
+        <p>Overall attendance summary for all students</p>
+    </div>
+</div>
+
+<!-- SUBJECT FILTER -->
+<div class="card" style="margin-bottom:20px;">
+    <div class="card-body-custom" style="padding:14px 20px;">
+        <form method="GET" style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+            <div>
+                <label class="form-label" style="margin-bottom:5px;">Filter by Subject</label>
+                <select name="subject" class="form-control-custom" style="min-width:200px;">
+                    <option value="">All Subjects (Combined)</option>
+                    {% for s in subjects %}
+                    <option value="{{ s.id }}" {% if selected_subject == s.id|stringformat:"s" %}selected{% endif %}>
+                        {{ s.name }} ({{ s.code }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn-primary-custom">Apply</button>
+            {% if selected_subject %}
+            <a href="{% url 'report' %}" style="padding:9px 14px; border:1.5px solid #e5e7eb; border-radius:8px; font-size:13.5px; color:#6b7280; text-decoration:none;">
+                Clear
+            </a>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- LEGEND -->
+<div style="display:flex; gap:16px; margin-bottom:16px; flex-wrap:wrap; font-size:13px;">
+    <div style="display:flex; align-items:center; gap:6px;">
+        <div style="width:12px; height:12px; background:#10b981; border-radius:3px;"></div>
+        <span style="color:#6b7280;">≥ 75% (Good)</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px;">
+        <div style="width:12px; height:12px; background:#f59e0b; border-radius:3px;"></div>
+        <span style="color:#6b7280;">50–74% (At Risk)</span>
+    </div>
+    <div style="display:flex; align-items:center; gap:6px;">
+        <div style="width:12px; height:12px; background:#ef4444; border-radius:3px;"></div>
+        <span style="color:#6b7280;">< 50% (Critical)</span>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-wrapper">
+        <table class="ams-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Student</th>
+                    <th>Section</th>
+                    <th>Total Classes</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Attendance %</th>
+                    <th>Progress</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in report_data %}
+                <tr>
+                    <td style="color:#9ca3af; width:40px;">{{ forloop.counter }}</td>
+                    <td>
+                        <div style="font-weight:600;">{{ row.student.name }}</div>
+                        <div style="font-size:11px; color:#9ca3af;">{{ row.student.student_id }}</div>
+                    </td>
+                    <td style="color:#6b7280;">{{ row.student.section }}</td>
+                    <td style="text-align:center;">{{ row.total }}</td>
+                    <td style="text-align:center;">
+                        <span style="color:#10b981; font-weight:600;">{{ row.present }}</span>
+                    </td>
+                    <td style="text-align:center;">
+                        <span style="color:#ef4444; font-weight:600;">{{ row.absent }}</span>
+                    </td>
+                    <td>
+                        <span style="font-weight:700; font-size:15px;
+                            {% if row.percentage >= 75 %}color:#10b981;
+                            {% elif row.percentage >= 50 %}color:#f59e0b;
+                            {% else %}color:#ef4444;{% endif %}">
+                            {{ row.percentage }}%
+                        </span>
+                    </td>
+                    <td style="min-width:120px;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <div style="flex:1; height:7px; background:#e5e7eb; border-radius:4px; overflow:hidden;">
+                                <div style="height:100%; width:{{ row.percentage }}%; border-radius:4px; transition:width 0.3s;
+                                    {% if row.percentage >= 75 %}background:#10b981;
+                                    {% elif row.percentage >= 50 %}background:#f59e0b;
+                                    {% else %}background:#ef4444;{% endif %}">
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="8">
+                        <div class="empty-state">
+                            <div class="empty-icon"><i class="bi bi-bar-chart"></i></div>
+                            <h3>No data available</h3>
+                            <p>Mark some attendance first to generate a report.</p>
+                            <br>
+                            <a href="{% url 'mark_attendance' %}" class="btn-primary-custom">Mark Attendance</a>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if report_data %}
+    <!-- SUMMARY ROW -->
+    <div style="padding:14px 20px; border-top:1px solid #e5e7eb; display:flex; gap:24px; flex-wrap:wrap; font-size:13px; color:#6b7280;">
+        {% with good=0 risk=0 crit=0 %}
+        <span><i class="bi bi-people" style="color:#4f46e5;"></i> {{ report_data|length }} students total</span>
+        {% endwith %}
+        <a href="{% url 'view_attendance' %}" style="color:#4f46e5; text-decoration:none; margin-left:auto; font-size:13px;">
+            View detailed records <i class="bi bi-arrow-right"></i>
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
